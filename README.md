@@ -6,7 +6,7 @@
 
 ## 🚀 Features
 
-![Status page screenshot](public/pages/status.png)
+![Preview](public/pages/status.png)
 
 - Backup, Compress, and Encrypt your files and folders
 - Organize and search backups with favorites and metadata
@@ -91,3 +91,6 @@ git clone https://github.com/Articles-Joey/articles-backups.git
 cd articles-backups
 npm install
 npm run dev
+```
+
+Make sure to set a ENCRYPTION_PLAINTEXT_PASSWORD in your env file if you plan to encrypt your backups.
