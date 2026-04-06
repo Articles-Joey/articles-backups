@@ -1,13 +1,39 @@
 "use client"
 
 import { useSiteStore } from "@/components/stores/useSiteStore";
-import { Box, Button, TextField, Typography, Modal, Container, Tabs, Tab } from "@mui/material";
+import { Box, Button, TextField, Typography, Modal, Container, Tabs, Tab, FormControlLabel, Switch } from "@mui/material";
 import SetupChecklist from "./SetupChecklist";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+
+// Electron IPC setup
+// const isElectron = typeof window !== "undefined" && window.process && window.process.type;
+// let ipcRenderer;
+// if (isElectron) {
+//     ipcRenderer = window.require ? window.require("electron").ipcRenderer : undefined;
+// }
+
 import { useInstallLocation } from "@/components/hooks/useInstallLocation";
 import useAwsVersion from "@/components/hooks/useAwsVersion";
 
 export default function Page() {
+    // Auto-launch toggle state
+    // const [autoLaunch, setAutoLaunch] = useState(false);
+
+    // useEffect(() => {
+    //     if (ipcRenderer) {
+    //         ipcRenderer.send("get-auto-launch");
+    //         ipcRenderer.once("auto-launch-state", (event, enabled) => {
+    //             setAutoLaunch(!!enabled);
+    //         });
+    //     }
+    // }, []);
+
+    // const handleAutoLaunchChange = (event) => {
+    //     setAutoLaunch(event.target.checked);
+    //     if (ipcRenderer) {
+    //         ipcRenderer.send("set-auto-launch", event.target.checked);
+    //     }
+    // };
 
     const addCount = useSiteStore((state) => state.addCount);
     // const count = useSiteStore((state) => state.count);
@@ -54,6 +80,11 @@ export default function Page() {
                 {tab === 0 && (
                     <>
                         <SetupChecklist />
+                            {/* <FormControlLabel
+                                control={<Switch checked={autoLaunch} onChange={handleAutoLaunchChange} />}
+                                label="Start on system boot"
+                                sx={{ mb: 2 }}
+                            /> */}
                         <Button
                             variant="contained"
                             color="primary"
