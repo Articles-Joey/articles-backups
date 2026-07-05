@@ -17,11 +17,12 @@ export default function FeatureGrid() {
     const darkMode = useSiteStore((state) => state.darkMode);
 
     const itemStyle = {
-        borderRadius: 16,
+        borderRadius: 0,
         padding: "16px",
         background: darkMode ? "#000" : "#fff",
         color: darkMode ? "#fff" : "#111",
-        boxShadow: darkMode ? '0 2px 4px rgba(255, 255, 255, 0.1)' : '0 2px 4px rgba(0, 0, 0, 0.1)',
+        border: darkMode ? "1px solid #333" : "1px solid #ccc",
+        boxShadow: darkMode ? '0 2px 4px rgba(255, 255, 255, 0.5)' : '0 2px 4px rgba(0, 0, 0, 0.1)',
         textAlign: "center",
         fontWeight: 500,
         fontSize: "1.1rem",
@@ -81,7 +82,7 @@ export default function FeatureGrid() {
                             {feature.value}
                         </Typography>
 
-                        <Typography sx={{ position: "absolute", top: '80px' }}>
+                        <Typography sx={{ position: "absolute", top: '80px', left: 10 }}>
                             {feature.title}
                         </Typography>
 

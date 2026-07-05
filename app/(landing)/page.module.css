@@ -30,8 +30,9 @@
 .main {
   display: flex;
   flex-direction: column;
-  width: 100%;
-  padding: 2rem
+  width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
   /* gap: 32px; */
   /* grid-row-start: 2; */
 }

@@ -5,6 +5,9 @@ import { useBackupTemplates } from "@/components/hooks/useBackupTemplates";
 import { format, addDays, setHours, setMinutes, isAfter, differenceInMinutes } from "date-fns";
 
 export default function ScheduleSwitch() {
+
+    const darkMode = useSiteStore((state) => state.darkMode);
+
     const backupsScheduling = useSiteStore((state) => state.backupsScheduling);
     const toggleBackupsScheduling = useSiteStore((state) => state.toggleBackupsScheduling);
     const { templates } = useBackupTemplates();
@@ -58,9 +61,10 @@ export default function ScheduleSwitch() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexDirection: 'column',
-                borderRadius: 2,
+                boxShadow: darkMode ? '0 2px 4px rgba(255, 255, 255, 0.75)' : '0 2px 4px rgba(0, 0, 0, 0.1)',
+                // borderRadius: 2,
                 mb: 3,
-                mt: 7.5,
+                // mt: 7.5,
             }}
         >
             <Box

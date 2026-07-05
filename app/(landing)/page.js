@@ -18,7 +18,7 @@ export default function Home() {
   const storageLocations = useSiteStore((s) => s.storageLocations);
 
   return (
-    <div className={["page", styles.page]}>
+    <div className={["page page-landing", styles.page]}>
 
       <main className={styles.main}>
 

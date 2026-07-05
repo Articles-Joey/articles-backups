@@ -5,4 +5,10 @@
     &.no-padding {
         padding: 0rem;
     }
+
+    &.page-landing {
+        main {
+            max-width: 600px;
+        }
+    }
 }
