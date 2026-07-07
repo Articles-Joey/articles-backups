@@ -1,11 +1,12 @@
 nav {
     height: 50px;
-    background-color: #333;
+    background-color: var(--nav-background-color);
     overflow: hidden;
     display: flex;
     justify-content: space-between;
     align-items: center;
     app-region: drag;
+    border-bottom: 1px solid #fff;
 
     .brand {
         color: white;
@@ -25,11 +26,13 @@ nav {
     .links {
         display: flex;
         align-items: center;
+        margin-right: 16px;
 
         .link {
             transition-duration: 200ms;
             margin: 0 0.5rem;
             color: rgb(167, 167, 167);
+            text-decoration: none;
 
             &:hover {
                 transform: scale(1.1);

@@ -1,11 +1,9 @@
-:root {
-    --text: #ffffff;
-}
+@use "variables" as *;
 
 body {
     padding: 0rem;
     max-width: 100%;
-    background-color: black;
+    background-color: var(--background-color);
     color: var(--text);
 
     h1, h2, h3, h4, h5, h6 {
@@ -14,6 +12,12 @@ body {
 
     .page {
         padding: 16px;
+        max-width: 1200px;
+        margin: 0 auto;
+
+        &.no-padding {
+            padding: 0;
+        }
     }
 
     a {

@@ -59,6 +59,13 @@ const createWindow = () => {
     }
   });
 
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    // Prevent Electron from opening a new BrowserWindow instance
+    // and instead open the URL in the user's default browser
+    shell.openExternal(url);
+    return { action: 'deny' };
+  });
+
   // mainWindow.setIcon(appIconPath.src)
 
   // and load the index.html of the app.
@@ -128,7 +135,7 @@ function createTray() {
 app.whenReady().then(() => {
 
   app.setAppUserModelId(process.execPath)
-  
+
   // session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
   //   callback({
   //     responseHeaders: Object.assign({
@@ -136,6 +143,19 @@ app.whenReady().then(() => {
   //     }, details.responseHeaders)
   //   });
   // });
+
+  const ONE_HOUR_MS = 3600000;
+  const ONE_MINUTE_MS = 60000;
+
+  function runHourlyTask() {
+    console.log('Running hourly maintenance...');
+  }
+  setInterval(runHourlyTask, ONE_HOUR_MS);
+
+  function runMinuteTask() {
+    console.log('Running minute maintenance...');
+  }
+  setInterval(runMinuteTask, ONE_MINUTE_MS);
 
   createTray(); // Always create tray on startup
   createWindow();

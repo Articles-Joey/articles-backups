@@ -75,7 +75,7 @@ export default function FeatureGrid() {
     return (
         <Box sx={{ mb: 10, mt: 5, display: 'flex', width: '100%', flexWrap: 'wrap' }}>
             {stats.map((feature, idx) => (
-                <Box sx={{ width: '20%', padding: 1, position: 'relative', marginBottom: 6 }} key={idx}>
+                <Box sx={{ width: '20%', padding: 0, position: 'relative', marginBottom: 6 }} key={idx}>
                     <Paper elevation={3} sx={itemStyle}>
 
                         <Typography sx={{ fontSize: 24, fontWeight: 'bold' }}>

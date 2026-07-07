@@ -7,11 +7,11 @@ import { Box } from "@mui/material";
 import BedtimeIcon from '@mui/icons-material/Bedtime';
 import SunnyIcon from '@mui/icons-material/Sunny';
 
-import '../styles/components/navbar.scss';
+import '@/styles/components/navbar.scss';
 
-import logo from '../logo-small.png';
+import logo from '../../logo-small.png';
 
-import { useSiteStore } from "./stores/useSiteStore";
+import { useSiteStore } from "../stores/useSiteStore";
 
 export default function Navbar() {
 
@@ -34,7 +34,7 @@ export default function Navbar() {
                 style={{ cursor: 'pointer' }}
             >
                 <img src={logo} alt="Logo" style={{ height: 50, marginRight: 8, verticalAlign: 'middle' }} />
-                Articles Backups
+                Backups | Articles Media
             </div>
 
             <Box

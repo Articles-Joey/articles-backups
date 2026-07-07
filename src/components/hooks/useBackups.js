@@ -12,7 +12,15 @@ export function useBackups() {
   const storageLocations = useSiteStore(s => s.storageLocations);
   const query = buildQuery(storageLocations);
   const url = '/api/backups/list' + query;
-  const { data, error, isLoading, mutate } = useSWR(url, fetcher);
+  const { data, error, isLoading, mutate } = useSWR(
+    url, 
+    fetcher,
+    {
+      revalidateOnFocus: false,
+      revalidateOnReconnect: false,
+      dedupingInterval: 60000 * 5, // 5 minutes
+    }
+  );
 
   return {
     data: data?.backups ?? [],

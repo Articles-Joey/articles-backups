@@ -1,0 +1,19 @@
+.backups-page.page {
+    border-left: 1px solid rgb(0, 0, 0);
+    border-right: 1px solid rgb(0, 0, 0);
+
+    .floating-backups-toolbar {
+        height: 50px;
+        position: absolute;
+        width: 100%;
+        // right: 0px;
+        right: 0px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 0.5rem;
+        background-color: gray;
+        z-index: 1;
+    }
+
+}
