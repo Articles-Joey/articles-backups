@@ -94,3 +94,10 @@ out/
 # Default backups
 /backups/
 /backup-templates/
+
+/am_project_manager
+
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/

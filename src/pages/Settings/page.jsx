@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import useAwsVersion from "@/components/hooks/useAwsVersion";
 import { useSiteStore } from "@/components/stores/useSiteStore";
 
-import '../styles/pages/settings.scss';
+import '@/styles/pages/settings.scss';
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 import { Box, TextField } from "@mui/material";
@@ -16,6 +16,8 @@ export default function SettingsPage() {
 
     const [isAutoStart, setIsAutoStart] = useState(false);
 
+    const brandingDisabled = useSiteStore((state) => state.brandingDisabled);
+    const toggleBranding = useSiteStore((state) => state.toggleBranding);
     const awsUploadLocation = useSiteStore((state) => state.awsUploadLocation);
     const setAwsUploadLocation = useSiteStore((state) => state.setAwsUploadLocation);
 
@@ -47,9 +49,9 @@ export default function SettingsPage() {
 
     const navigate = useNavigate();
 
-    const { 
-        version: awsVersion, 
-        isLoading: awsVersionLoading 
+    const {
+        version: awsVersion,
+        isLoading: awsVersionLoading
     } = useAwsVersion();
 
     const {
@@ -118,7 +120,22 @@ export default function SettingsPage() {
                                         });
                                 }}
                             >
-                                Test API
+                                Test Express API
+                            </Button>
+
+                            <Button
+                                className=""
+                                variant="outlined"
+                                size="small"
+                                onClick={async () => {
+                                    const data = await window.electronAPI.fetchSystemData("optional_request_payload");
+                                    console.log(
+                                        "System Data from Electron:",
+                                        JSON.parse(data)
+                                    );
+                                }}
+                            >
+                                Test Electron API
                             </Button>
 
                             <Button
@@ -174,31 +191,31 @@ export default function SettingsPage() {
                         <div className="">
                             <div>Disable Branding</div>
                             <div className="mb-2 text-sm text-gray-600">
-                                Current Status: {isAutoStart ? 'Enabled' : 'Disabled'}
+                                Current Status: {brandingDisabled ? 'Enabled' : 'Disabled'}
                             </div>
 
                             <Button
-                                className={`mt-4 px-4 py-2 text-white rounded mr-2 ${!isAutoStart ? 'bg-gray-400 cursor-not-allowed' : 'bg-red-500 hover:bg-red-600'}`}
+                                className={``}
                                 onClick={() => {
-                                    // toggleAutoStart(false)
+                                    toggleBranding(false)
                                 }}
                                 variant="outlined"
                                 size="small"
-                            // disabled={!isAutoStart}
+                            // disabled={!brandingDisabled}
                             >
-                                Disable
+                                Toggle Branding
                             </Button>
-                            <Button
-                                className={`mt-4 px-4 py-2 text-white rounded ${isAutoStart ? 'bg-gray-400 cursor-not-allowed' : 'bg-green-500 hover:bg-green-600'}`}
+                            {/* <Button
+                                className={`mt-4 px-4 py-2 text-white rounded ${brandingDisabled ? 'bg-gray-400 cursor-not-allowed' : 'bg-green-500 hover:bg-green-600'}`}
                                 onClick={() => {
-                                    // toggleAutoStart(true)
+                                    toggleBranding(true)
                                 }}
                                 variant="outlined"
                                 size="small"
-                            // disabled={isAutoStart}
+                            // disabled={isBrandingDisabled}
                             >
                                 Enable
-                            </Button>
+                            </Button> */}
                         </div>
 
                     </div>
@@ -206,6 +223,7 @@ export default function SettingsPage() {
 
                 {tab === "Locations" &&
                     <div>
+
                         <div className="mb-4">
                             <h2 className="text-xl font-bold mb-2">Locations</h2>
                             <p className="text-gray-700">
@@ -213,10 +231,24 @@ export default function SettingsPage() {
                             </p>
                         </div>
 
+                        <hr
+                            style={{
+                                marginBottom: "1rem"
+                            }}
+                        />
+
                         <div className="mb-4">
-                            <div>Install Location: {installLocation}</div>
-                            <div>Default Location: {documentsLocation}</div>
-                            
+
+                            <div style={{
+                                marginBottom: "1rem"
+                            }}>
+                                Install Location: {installLocation}
+                            </div>
+
+                            <div>
+                                Default Location: {documentsLocation}
+                            </div>
+
                         </div>
                     </div>
                 }

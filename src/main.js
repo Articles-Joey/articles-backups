@@ -12,12 +12,14 @@ if (started) {
   app.quit();
 }
 
-const rootPath = app.getAppPath();
+// if (process.platform === 'win32') {
+//   app.setAppUserModelId('com.yourcompany.yourappname'); 
+// }
+
+const appName = app.getPath("exe");
+const appPath = app.getAppPath();
 
 updateElectronApp();
-
-// Start the Express backend
-startServer();
 
 // Auto-start IPC handlers
 ipcMain.handle('get-autostart-settings', () => {
@@ -33,9 +35,25 @@ ipcMain.handle('set-autostart-settings', (event, openAtLogin) => {
   return app.getLoginItemSettings().openAtLogin;
 });
 
+// Handle the request from React
+ipcMain.handle('get-system-data', async (event, argumentFromReact) => {
+  // You can read files, query databases, or run Node.js code here
+  console.log("Arguments received from React:", argumentFromReact); 
+
+  let finalData = {
+    electronApp: app,
+    appPath,
+    appName,
+    platform: process.platform,
+    arch: process.arch,
+  }
+  
+  return JSON.stringify(finalData); // This will be sent back to the React frontend
+});
+
 // console.log('👋 appIconPath', appIconPath);
-console.log('path', path.join(rootPath, 'src/logo-small.png'));
-let setIcon = path.join(rootPath, 'src/logo-small.png');
+console.log('path', path.join(appPath, 'src/logo-small.png'));
+let setIcon = path.join(appPath, 'src/logo-small.png');
 
 let tray = null;
 let mainWindow = null;
@@ -47,6 +65,7 @@ const createWindow = () => {
     width: 800,
     height: 600,
     icon: setIcon, // Set window icon
+    // icon: __dirname + 'src/logo-small.png',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
     },
@@ -136,6 +155,9 @@ app.whenReady().then(() => {
 
   app.setAppUserModelId(process.execPath)
 
+  // Start the Express backend
+  startServer(app);
+
   // session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
   //   callback({
   //     responseHeaders: Object.assign({
@@ -167,6 +189,7 @@ app.whenReady().then(() => {
       createWindow();
     }
   });
+
 });
 
 // Quit when all windows are closed, except on macOS. There, it's common

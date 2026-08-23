@@ -2,7 +2,7 @@
   "name": "articles-backups",
   "productName": "articles-backups",
   "version": "1.0.1",
-  "description": "Securely backup, encrypt, and manage saved files and folders. Built with Electron and React.",
+  "description": "Open source Windows app that handles backing up your files. Assists in the compression, encryption, and management of saved files and folders via an Electron app.",
   "main": ".vite/build/main.js",
   "scripts": {
     "start": "electron-forge start",

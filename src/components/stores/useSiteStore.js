@@ -44,6 +44,12 @@ export const useSiteStore = create()(
       showChecklist: true,
       setShowChecklist: (value) => set({ showChecklist: value }),
 
+      brandingDisabled: false,
+      toggleBranding: (value) => {
+        const current = get().brandingDisabled;
+        set({ brandingDisabled: !current })
+      },
+
     }),
     {
       name: 'useSiteStore', // name of the item in the storage (must be unique)

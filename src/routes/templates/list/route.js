@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 
 export async function GET(req, res) {
+
   console.log('Received request for /api/templates/list');
 
   const templatesDir = path.join(process.cwd(), 'backup-templates');
@@ -32,7 +33,10 @@ export async function GET(req, res) {
     }
   }
 
-  return res.json({ templates });
+  return res.json({ 
+    templates,
+    templatesDir
+  });
 }
 
 // export async function GET() {

@@ -3,6 +3,10 @@
 import { contextBridge, ipcRenderer } from 'electron';
 
 contextBridge.exposeInMainWorld('electronAPI', {
+
   getAutostartSettings: () => ipcRenderer.invoke('get-autostart-settings'),
   setAutostartSettings: (enable) => ipcRenderer.invoke('set-autostart-settings', enable),
+
+  fetchSystemData: (param) => ipcRenderer.invoke('get-system-data', param)
+
 });

@@ -1,5 +1,7 @@
 ## Articles Media Backups
 
+![Preview](src/preview.webp)
+
 Securely backup, encrypt, and manage saved files and folders. Built with Electron and React.
 
 ## Features

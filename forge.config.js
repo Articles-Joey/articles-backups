@@ -17,7 +17,6 @@ let setIcon = './src/logo.ico'
 module.exports = {
   packagerConfig: {
     asar: true,
-    // icon: './public/logo.ico',
     icon: setIcon,
   },
   rebuildConfig: {},

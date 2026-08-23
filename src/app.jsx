@@ -5,7 +5,7 @@ import { HashRouter, Route, Routes, useLocation, useNavigate } from 'react-route
 import HomePage from './pages/Landing/page.jsx';
 import FirstPage from './pages/page.jsx';
 import SecondPage from './pages/SecondPage';
-import SettingsPage from './pages/SettingsPage';
+import SettingsPage from './pages/Settings/page.jsx';
 import SchedulePage from './pages/SchedulePage';
 import BackupsPage from './pages/Backups/page.jsx';
 

@@ -42,7 +42,7 @@ export default defineConfig({
     proxy: {
       // Redirects browser requests from http://127.0.0.1:5173/api to http://127.0.0.1:3000/api
       '/api': {
-        target: 'http://127.0.0.1:3000',
+        target: 'http://localhost:3000',
         changeOrigin: true,
         secure: false,
       },
