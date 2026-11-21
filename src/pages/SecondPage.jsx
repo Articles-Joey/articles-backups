@@ -1,15 +1,13 @@
+import { Box } from "@mui/material";
 export default function SecondPage() {
-
     // console.log(
     //     '👋 React Component',
     // );
 
     return (
-        <div className="page second-page p-4">
-
-            <h1 className="text-2xl font-bold">Second Page!</h1>
-            <p className="mt-2">The very second, so the very next best.</p>
-
-        </div>
+        <Box sx={{ p: 0 }}>
+            <h1>Second Page!</h1>
+            <p>The very second, so the very next best.</p>
+        </Box>
     );
 }

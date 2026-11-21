@@ -1,14 +1,10 @@
-import express from 'express';
-// import { POST as deletePost } from './delete/route';
-import { GET as listGet } from './list/route';
-import { GET as uploadGet } from './upload/route';
-import { GET as versionGet } from './version/route';
-
+import express from "express";
+import { GET as list } from "./list/route.js";
+import { POST as upload } from "./upload/route.js";
+import { GET as version } from "./version/route.js";
 const router = express.Router();
-
-// router.post('/delete', deletePost);
-router.get('/list', listGet);
-router.get('/upload', uploadGet);
-router.get('/version', versionGet);
-
+router.get("/list", list);
+router.post("/list", list);
+router.post("/upload", upload);
+router.get("/version", version);
 export default router;

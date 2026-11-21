@@ -1,14 +1,11 @@
-import express from 'express';
-import { POST as createTemplate } from './create/route.js';
-import { POST as deleteTemplate } from './delete/route.js';
-import { POST as editTemplate } from './edit/route.js';
-import { GET as listTemplates } from './list/route.js';
-
+import express from "express";
+import { GET as list } from "./list/route.js";
+import { POST as create } from "./create/route.js";
+import { POST as edit } from "./edit/route.js";
+import { POST as remove } from "./delete/route.js";
 const router = express.Router();
-
-router.post('/create', createTemplate);
-router.post('/delete', deleteTemplate);
-router.post('/edit', editTemplate);
-router.get('/list', listTemplates);
-
+router.get("/list", list);
+router.post("/create", create);
+router.post("/edit", edit);
+router.post("/delete", remove);
 export default router;

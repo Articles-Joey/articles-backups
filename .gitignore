@@ -91,13 +91,11 @@ typings/
 # Electron-Forge
 out/
 
-# Default backups
-/backups/
-/backup-templates/
+# built backups
+/backups
 
+# configured backup templates
+/backup-templates
+
+# Articles Media Project Manager Meta Data
 /am_project_manager
-
-test-results/
-playwright-report/
-blob-report/
-playwright/.cache/

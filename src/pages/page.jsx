@@ -1,15 +1,13 @@
+import { Box } from "@mui/material";
 export default function FirstPage() {
-
     // console.log(
     //     '👋 React Component',
     // );
 
     return (
-        <div className="page first-page p-4">
-
-            <h1 className="text-2xl font-bold">First Page!</h1>
-            <p className="mt-2">The very first, so the very best.</p>
-
-        </div>
+        <Box sx={{ p: 0 }}>
+            <h1>First Page!</h1>
+            <p>The very first, so the very best.</p>
+        </Box>
     );
 }

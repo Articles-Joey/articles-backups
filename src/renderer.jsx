@@ -26,21 +26,28 @@
  * ```
  */
 
-import './index.css';
+const NOTIFICATION_TITLE = "Backups Service";
+const NOTIFICATION_BODY = "Backups service is running!.";
+const CLICK_MESSAGE = "Notification clicked!";
 
-const NOTIFICATION_TITLE = 'Backups Service';
-const NOTIFICATION_BODY = 'Backups service is running!.'
-const CLICK_MESSAGE = 'Notification clicked!'
-
-new window.Notification(NOTIFICATION_TITLE, { body: NOTIFICATION_BODY })
-  .onclick = () => {
-    console.log(CLICK_MESSAGE);
-    // document.getElementById('output').innerText = CLICK_MESSAGE
-  }
+if (window.electronAPI && "Notification" in window) {
+    try {
+        new window.Notification(NOTIFICATION_TITLE, {
+            body: NOTIFICATION_BODY,
+        }).onclick = () => {
+            console.log(CLICK_MESSAGE);
+        };
+    } catch (error) {
+        console.warn(
+            "Could not display the startup notification:",
+            error.message,
+        );
+    }
+}
 
 console.log(
-  '👋 This message is being logged by "renderer.js", included via Vite',
+    '👋 This message is being logged by "renderer.js", included via Vite',
 );
 
 // Add this to the end of the existing file
-import './app.jsx';
+import "./app.jsx";

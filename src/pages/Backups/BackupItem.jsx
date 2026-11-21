@@ -1,3 +1,4 @@
+import { apiFetch as fetch } from "@/lib/api";
 import { useBackups } from "@/components/hooks/useBackups";
 import {
     Box,
@@ -13,20 +14,25 @@ import {
 } from "@mui/material";
 import { format } from "date-fns";
 import { filesize } from "filesize";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
-import StarBorderIcon from '@mui/icons-material/StarBorder';
-import StarIcon from '@mui/icons-material/Star';
-import FolderOpenIcon from '@mui/icons-material/FolderOpen';
+import StarBorderIcon from "@mui/icons-material/StarBorder";
+import StarIcon from "@mui/icons-material/Star";
+import FolderOpenIcon from "@mui/icons-material/FolderOpen";
 import { useInstallLocation } from "@/components/hooks/useInstallLocation";
 import { useSiteStore } from "@/components/stores/useSiteStore";
 import { useBackupsAwsS3 } from "@/components/hooks/useBackupsAwsS3";
 
 export default function BackupItem({ backup, onDeleteConfirmed }) {
-
     const [showDetails, setShowDetails] = useState(false);
+    const [isCompressing, setIsCompressing] = useState(false);
+    const compressionInFlight = useRef(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
-    const [toast, setToast] = useState({ open: false, message: '', severity: 'success' });
+    const [toast, setToast] = useState({
+        open: false,
+        message: "",
+        severity: "success",
+    });
 
     const {
         data: backups,
@@ -42,62 +48,111 @@ export default function BackupItem({ backup, onDeleteConfirmed }) {
 
     const awsUploadLocation = useSiteStore((state) => state.awsUploadLocation);
 
-    const { data: awsS3List, isLoading: awsS3Loading, isError: awsS3Error } = useBackupsAwsS3(awsUploadLocation);
+    const {
+        data: awsS3List,
+        isLoading: awsS3Loading,
+        isError: awsS3Error,
+    } = useBackupsAwsS3(awsUploadLocation);
 
     const handleDelete = async () => {
-
         let folder_name = new Date(backup.date)
             .toISOString()
-            .replace(/T/, '_')
-            .replace(/:/g, '-')
-            .replace(/\..+/, '');
+            .replace(/T/, "_")
+            .replace(/:/g, "-")
+            .replace(/\..+/, "");
 
-        console.log(folder_name)
+        console.log(folder_name);
 
         // return
 
         // Example: adjust endpoint and method if needed
-        await fetch(`/api/backups/delete`, {
+        const response = await fetch(`/api/backups/delete`, {
             method: "POST",
             body: JSON.stringify({
-                folderPath: `${backup.name}/${folder_name}`
+                folderPath: backup.directPath,
             }),
             headers: { "Content-Type": "application/json" },
         });
+        if (!response.ok) {
+            const data = await response.json();
+            setToast({
+                open: true,
+                message: data.error || "Request failed",
+                severity: "error",
+            });
+            return;
+        }
         setConfirmDelete(false);
-        onDeleteConfirmed();
+        onDeleteConfirmed?.();
     };
 
     const handleFavorite = async (directDetailsPath) => {
-
         let folder_name = new Date(backup.date)
             .toISOString()
-            .replace(/T/, '_')
-            .replace(/:/g, '-')
-            .replace(/\..+/, '');
+            .replace(/T/, "_")
+            .replace(/:/g, "-")
+            .replace(/\..+/, "");
 
-        console.log(folder_name)
+        console.log(folder_name);
 
         // return
 
         // Example: adjust endpoint and method if needed
-        await fetch(`/api/backups/star`, {
+        const response = await fetch(`/api/backups/star`, {
             method: "POST",
             body: JSON.stringify({
                 // folderPath: `${backup.name}/${folder_name}`
-                filePath: directDetailsPath
+                filePath: directDetailsPath,
             }),
             headers: { "Content-Type": "application/json" },
         });
+        if (!response.ok) {
+            const data = await response.json();
+            setToast({
+                open: true,
+                message: data.error || "Request failed",
+                severity: "error",
+            });
+            return;
+        }
         setConfirmDelete(false);
-        onDeleteConfirmed();
+        onDeleteConfirmed?.();
+    };
+
+    const handleCompress = async () => {
+        if (compressionInFlight.current) return;
+        compressionInFlight.current = true;
+        setIsCompressing(true);
+        const action = backup.compressed ? "decompress" : "compress";
+        const failureMessage = backup.compressed
+            ? "Decompression failed"
+            : "Compression failed";
+        try {
+            const response = await fetch(`/api/backups/${action}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ folderPath: backup.directPath }),
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || failureMessage);
+            await mutateBackups();
+        } catch (error) {
+            setToast({
+                open: true,
+                message: error.message || failureMessage,
+                severity: "error",
+            });
+        } finally {
+            compressionInFlight.current = false;
+            setIsCompressing(false);
+        }
     };
 
     // Extract the first two parts of the directPath (e.g., "C:\Test\123\something" -> "C:\Test\123")
     const getRootFolder = (directPath) => {
-        if (!directPath) return '';
+        if (!directPath) return "";
         // Normalize slashes and split
-        const parts = directPath.replace(/\//g, '\\').split('\\');
+        const parts = directPath.replace(/\//g, "\\").split("\\");
         if (parts.length >= 3) {
             return `${parts[0]}\\${parts[1]}\\${parts[2]}`;
         }
@@ -105,44 +160,68 @@ export default function BackupItem({ backup, onDeleteConfirmed }) {
     };
 
     return (
-        <Box
-            sx={{ mb: 0, p: 2, borderBottom: '1px solid gray' }}
-            className=""
-        >
+        <Box sx={{ mb: 0, p: 2, borderBottom: "1px solid gray" }}>
             <Box sx={{ mb: 1 }}>
                 <Box sx={{ mb: 0.5 }}>
-                    {backup.encrypted &&
-                        <Chip size="small" label="Encrypted" color="primary" variant="outlined" />
-                    }
+                    {backup.encrypted && (
+                        <Chip
+                            size="small"
+                            label="Encrypted"
+                            color="primary"
+                            variant="outlined"
+                        />
+                    )}
                     {backup.compressed && (
                         <>
-                            <Chip size="small" label={`${filesize(
-                                backup?.compressionSize || 0,
-                                { standard: "jedec" }
-                            )}`} color="primary" variant="outlined" />
-                            {typeof backup.size === 'number' && typeof backup.compressionSize === 'number' && backup.size > 0 && (
-                                <Chip
-                                    size="small"
-                                    label={`-${Math.round(100 - (backup.compressionSize / backup.size) * 100)}%`}
-                                    color="success"
-                                    variant="outlined"
-                                    sx={{ ml: 0.5 }}
-                                />
-                            )}
+                            <Chip
+                                size="small"
+                                label={`${filesize(
+                                    backup?.compressionSize || 0,
+                                    { standard: "jedec" },
+                                )}`}
+                                color="primary"
+                                variant="outlined"
+                            />
+                            {typeof backup.size === "number" &&
+                                typeof backup.compressionSize === "number" &&
+                                backup.size > 0 && (
+                                    <Chip
+                                        size="small"
+                                        label={`-${Math.round(100 - (backup.compressionSize / backup.size) * 100)}%`}
+                                        color="success"
+                                        variant="outlined"
+                                        sx={{ ml: 0.5 }}
+                                    />
+                                )}
                         </>
                     )}
-                    {backup.encryption_method &&
-                        <Chip size="small" label={`${backup.encryption_method}`} color="primary" variant="outlined" />
-                    }
+                    {backup.encryption_method && (
+                        <Chip
+                            size="small"
+                            label={`${backup.encryption_method}`}
+                            color="primary"
+                            variant="outlined"
+                        />
+                    )}
                 </Box>
                 <div>Template Name: {backup.name}</div>
-                <div>Date: {format(new Date(backup.date), "yyyy-MM-dd pp")}</div>
+                <div>
+                    Date: {format(new Date(backup.date), "yyyy-MM-dd pp")}
+                </div>
                 <div>Size: {filesize(backup.size)}</div>
                 <Box sx={{ mt: 1 }}>
-                    {backup.directPath && installLocation && backup.directPath.includes(installLocation)
-                        ? <Chip size="small" label="App Location" color="secondary" variant="outlined" />
-                        : <>Root Folder: {backup.directPath}</>
-                    }
+                    {backup.directPath &&
+                    installLocation &&
+                    backup.directPath.includes(installLocation) ? (
+                        <Chip
+                            size="small"
+                            label="App Location"
+                            color="secondary"
+                            variant="outlined"
+                        />
+                    ) : (
+                        <>Root Folder: {backup.directPath}</>
+                    )}
                 </Box>
             </Box>
             <Box>
@@ -162,23 +241,23 @@ export default function BackupItem({ backup, onDeleteConfirmed }) {
                     onClick={async () => {
                         try {
                             const res = await fetch(`/api/open-folder`, {
-                                method: 'POST',
+                                method: "POST",
                                 body: JSON.stringify({
-                                    folderPath: backup.directPath
-                                })
+                                    folderPath: backup.directPath,
+                                }),
                             });
 
                             const data = await res.json();
 
                             if (res.ok) {
-                                console.log('Success:', data);
+                                console.log("Success:", data);
                             } else {
-                                console.error('Error:', data.error);
+                                console.error("Error:", data.error);
                                 alert(`Error: ${data.error}`);
                             }
                         } catch (err) {
-                            console.error('Unexpected error:', err);
-                            alert('An unexpected error occurred.');
+                            console.error("Unexpected error:", err);
+                            alert("An unexpected error occurred.");
                         }
                     }}
                 >
@@ -195,44 +274,24 @@ export default function BackupItem({ backup, onDeleteConfirmed }) {
                 <Button
                     size="small"
                     color="primary"
-                    variant={backup.compressed ?
-                        'contained'
-                        :
-                        'outlined'
+                    variant={backup.compressed ? "contained" : "outlined"}
+                    loading={isCompressing}
+                    loadingPosition="start"
+                    aria-busy={isCompressing}
+                    aria-label={
+                        backup.compressed
+                            ? "Decompress backup"
+                            : "Compress backup"
                     }
-                    onClick={async () => {
-                        try {
-                            const res = await fetch('/api/backups/compress', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                },
-                                body: JSON.stringify({
-                                    folderPath: backup.directPath
-                                }),
-                            });
-
-                            const data = await res.json();
-
-                            if (res.ok) {
-                                console.log('Success:', data);
-                                mutateBackups()
-                                // alert(`Backup folder created: ${data.folder}`);
-                            } else {
-                                console.error('Error:', data.error);
-                                alert(`Error: ${data.error}`);
-                            }
-                        } catch (err) {
-                            console.error('Unexpected error:', err);
-                            alert('An unexpected error occurred.');
-                        }
-                    }}
+                    onClick={handleCompress}
                 >
-                    {backup.compressed ?
-                        'Compressed'
-                        :
-                        'Compress'
-                    }
+                    {isCompressing
+                        ? backup.compressed
+                            ? "Decompressing…"
+                            : "Compressing…"
+                        : backup.compressed
+                          ? "Compressed"
+                          : "Compress"}
                 </Button>
 
                 {/* <Button
@@ -287,20 +346,36 @@ export default function BackupItem({ backup, onDeleteConfirmed }) {
                         sx={{ ml: 1 }}
                         onClick={async () => {
                             try {
-                                const res = await fetch('/api/file-encrypt', {
-                                    method: 'POST',
-                                    headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify({ filePath: backup.directPath }),
+                                const res = await fetch("/api/file-encrypt", {
+                                    method: "POST",
+                                    headers: {
+                                        "Content-Type": "application/json",
+                                    },
+                                    body: JSON.stringify({
+                                        filePath: backup.directPath,
+                                    }),
                                 });
                                 const data = await res.json();
                                 if (res.ok) {
-                                    setToast({ open: true, message: 'File encrypted!', severity: 'success' });
+                                    setToast({
+                                        open: true,
+                                        message: "File encrypted!",
+                                        severity: "success",
+                                    });
                                     mutateBackups();
                                 } else {
-                                    setToast({ open: true, message: 'Error: ' + data.error, severity: 'error' });
+                                    setToast({
+                                        open: true,
+                                        message: "Error: " + data.error,
+                                        severity: "error",
+                                    });
                                 }
                             } catch (err) {
-                                setToast({ open: true, message: 'Unexpected error: ' + err.message, severity: 'error' });
+                                setToast({
+                                    open: true,
+                                    message: "Unexpected error: " + err.message,
+                                    severity: "error",
+                                });
                             }
                         }}
                     >
@@ -308,11 +383,10 @@ export default function BackupItem({ backup, onDeleteConfirmed }) {
                     </Button>
                 )}
                 {
-                    // backup.directPath 
-                    // && 
-                    // backup.directPath.endsWith('.enc') 
-                    backup.encrypted
-                    && (
+                    // backup.directPath
+                    // &&
+                    // backup.directPath.endsWith('.enc')
+                    backup.encrypted && (
                         <Button
                             size="small"
                             color="secondary"
@@ -320,26 +394,48 @@ export default function BackupItem({ backup, onDeleteConfirmed }) {
                             sx={{ ml: 1 }}
                             onClick={async () => {
                                 try {
-                                    const res = await fetch('/api/file-decrypt', {
-                                        method: 'POST',
-                                        headers: { 'Content-Type': 'application/json' },
-                                        body: JSON.stringify({ filePath: backup.directPath }),
-                                    });
+                                    const res = await fetch(
+                                        "/api/file-decrypt",
+                                        {
+                                            method: "POST",
+                                            headers: {
+                                                "Content-Type":
+                                                    "application/json",
+                                            },
+                                            body: JSON.stringify({
+                                                filePath: backup.directPath,
+                                            }),
+                                        },
+                                    );
                                     const data = await res.json();
                                     if (res.ok) {
-                                        setToast({ open: true, message: 'File decrypted!', severity: 'success' });
+                                        setToast({
+                                            open: true,
+                                            message: "File decrypted!",
+                                            severity: "success",
+                                        });
                                         mutateBackups();
                                     } else {
-                                        setToast({ open: true, message: 'Error: ' + data.error, severity: 'error' });
+                                        setToast({
+                                            open: true,
+                                            message: "Error: " + data.error,
+                                            severity: "error",
+                                        });
                                     }
                                 } catch (err) {
-                                    setToast({ open: true, message: 'Unexpected error: ' + err.message, severity: 'error' });
+                                    setToast({
+                                        open: true,
+                                        message:
+                                            "Unexpected error: " + err.message,
+                                        severity: "error",
+                                    });
                                 }
                             }}
                         >
                             Decrypt File
                         </Button>
-                    )}
+                    )
+                }
 
                 <Button
                     size="small"
@@ -358,27 +454,48 @@ export default function BackupItem({ backup, onDeleteConfirmed }) {
                     disabled={!awsUploadLocation}
                     onClick={async () => {
                         try {
-                            const res = await fetch('/api/aws/upload', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
+                            const res = await fetch("/api/aws/upload", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
                                 body: JSON.stringify({
                                     templatePath: backup.templatePath,
                                     localPath: backup.directPath,
-                                    s3Uri: awsUploadLocation
-                                })
+                                    s3Uri: awsUploadLocation,
+                                }),
                             });
                             const data = await res.json();
                             if (res.ok) {
-                                setToast({ open: true, message: 'Backup uploaded to AWS!', severity: 'success' });
+                                setToast({
+                                    open: true,
+                                    message: "Backup uploaded to AWS!",
+                                    severity: "success",
+                                });
                             } else {
-                                setToast({ open: true, message: 'AWS upload error: ' + data.error, severity: 'error' });
+                                setToast({
+                                    open: true,
+                                    message: "AWS upload error: " + data.error,
+                                    severity: "error",
+                                });
                             }
                         } catch (err) {
-                            setToast({ open: true, message: 'Unexpected AWS upload error: ' + err.message, severity: 'error' });
+                            setToast({
+                                open: true,
+                                message:
+                                    "Unexpected AWS upload error: " +
+                                    err.message,
+                                severity: "error",
+                            });
                         }
                     }}
                 >
-                    {awsS3List && awsS3List.some(file => file.key.includes(backup.templatePath.replace(/\\/g, '/'))) ? 'Uploaded' : 'Upload to AWS'}
+                    {awsS3List &&
+                    awsS3List.some((file) =>
+                        file.key.includes(
+                            backup.templatePath.replace(/\\/g, "/"),
+                        ),
+                    )
+                        ? "Uploaded"
+                        : "Upload to AWS"}
                     {/* Upload to AWS */}
                 </Button>
             </Box>
@@ -394,7 +511,9 @@ export default function BackupItem({ backup, onDeleteConfirmed }) {
                     <Typography variant="body2">
                         Date: {format(new Date(backup.date), "PPpp")}
                     </Typography>
-                    <Typography variant="body2">Size: {filesize(backup.size)}</Typography>
+                    <Typography variant="body2">
+                        Size: {filesize(backup.size)}
+                    </Typography>
                     {/* Add more detailed info if available */}
                 </DialogContent>
                 <DialogActions>
@@ -403,7 +522,10 @@ export default function BackupItem({ backup, onDeleteConfirmed }) {
             </Dialog>
 
             {/* Confirm Delete Modal */}
-            <Dialog open={confirmDelete} onClose={() => setConfirmDelete(false)}>
+            <Dialog
+                open={confirmDelete}
+                onClose={() => setConfirmDelete(false)}
+            >
                 <DialogTitle>Confirm Delete</DialogTitle>
                 <DialogContent>
                     <Typography>
@@ -411,8 +533,14 @@ export default function BackupItem({ backup, onDeleteConfirmed }) {
                     </Typography>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={() => setConfirmDelete(false)}>Cancel</Button>
-                    <Button onClick={handleDelete} color="error" variant="contained">
+                    <Button onClick={() => setConfirmDelete(false)}>
+                        Cancel
+                    </Button>
+                    <Button
+                        onClick={handleDelete}
+                        color="error"
+                        variant="contained"
+                    >
                         Yes, Delete
                     </Button>
                 </DialogActions>
@@ -422,9 +550,13 @@ export default function BackupItem({ backup, onDeleteConfirmed }) {
                 open={toast.open}
                 autoHideDuration={4000}
                 onClose={() => setToast({ ...toast, open: false })}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
             >
-                <Alert onClose={() => setToast({ ...toast, open: false })} severity={toast.severity} sx={{ width: '100%' }}>
+                <Alert
+                    onClose={() => setToast({ ...toast, open: false })}
+                    severity={toast.severity}
+                    sx={{ width: "100%" }}
+                >
                     {toast.message}
                 </Alert>
             </Snackbar>

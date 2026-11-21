@@ -1,25 +1,21 @@
-import fs from 'fs';
-import path from 'path';
+import fs from "fs";
+import path from "path";
 
 export async function POST(req, res) {
     try {
         const body = req.body || {};
-        const {
-            name,
-            backupTemplate,
-            downloadLocation
-        } = body;
+        const { name, backupTemplate, downloadLocation } = body;
 
         if (!name || !backupTemplate?.name || !downloadLocation) {
-            return res.status(400).json({ error: 'Missing required fields' });
+            return res.status(400).json({ error: "Missing required fields" });
         }
 
         const now = new Date();
         const folderName = now
             .toISOString()
-            .replace(/T/, '_')
-            .replace(/:/g, '-')
-            .replace(/\..+/, '');
+            .replace(/T/, "_")
+            .replace(/:/g, "-")
+            .replace(/\..+/, "");
 
         const backupsDir = path.join(downloadLocation, backupTemplate.name);
         const newFolderPath = path.join(backupsDir, folderName);
@@ -32,30 +28,37 @@ export async function POST(req, res) {
 
         const sourceFolder = backupTemplate.locations?.[0];
         if (!sourceFolder) {
-            return res.status(400).json({ error: 'Backup template has no locations' });
+            return res
+                .status(400)
+                .json({ error: "Backup template has no locations" });
         }
 
-        const targetDataFolder = path.join(newFolderPath, 'data');
+        const targetDataFolder = path.join(newFolderPath, "data");
         copyFolderRecursiveSync(sourceFolder, targetDataFolder);
 
         const preCompressionSize = getFolderSizeSync(sourceFolder);
 
         const details = {
-            version: '1.0.0',
+            version: "1.0.0",
             createdAt: now.toISOString(),
             size: preCompressionSize,
             preCompressionSize: preCompressionSize,
             name: backupTemplate.name,
-            date: new Date()
+            date: new Date(),
         };
 
-        const detailsPath = path.join(newFolderPath, 'details.json');
+        const detailsPath = path.join(newFolderPath, "details.json");
         fs.writeFileSync(detailsPath, JSON.stringify(details, null, 2));
 
-        return res.json({ message: 'Backup folder created', folder: newFolderPath });
+        return res.json({
+            message: "Backup folder created",
+            folder: newFolderPath,
+        });
     } catch (error) {
-        console.error('Error creating backup folder:', error);
-        return res.status(500).json({ error: 'Failed to create backup folder' });
+        console.error("Error creating backup folder:", error);
+        return res
+            .status(500)
+            .json({ error: "Failed to create backup folder" });
     }
 }
 

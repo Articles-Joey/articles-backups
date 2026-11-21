@@ -1,91 +1,66 @@
-"use client"
-import { useEffect, useMemo, useRef } from 'react';
-import { format, addDays, addSeconds } from 'date-fns';
-import { Typography } from '@mui/material';
-import { useBackupTemplates } from '@/components/hooks/useBackupTemplates';
+import { useMemo } from "react";
+import { format, addDays } from "date-fns";
+import { Alert, Box, Typography } from "@mui/material";
+import { useBackupTemplates } from "@/components/hooks/useBackupTemplates";
+import { scheduledTemplatesForDay, scheduleTime } from "@/lib/schedule";
 
-const Next30DaysList = () => {
+export default function Next30DaysList() {
     const today = useMemo(() => new Date(), []);
-    const days = Array.from({ length: 30 }, (_, i) => addDays(today, i));
-
-    // Ref to track which events have already been logged
-    const loggedRef = useRef({});
-
-    useEffect(() => {
-        // Example array of future events
-        const futureEvents = [
-            { date: addSeconds(today, 1) },
-            { date: addSeconds(today, 3) },
-            { date: addSeconds(today, 7) },
-            { date: addSeconds(today, 15) },
-            { date: addSeconds(today, 29) },
-        ];
-
-        const interval = setInterval(() => {
-            const now = new Date();
-            futureEvents.forEach((event, idx) => {
-                if (!loggedRef.current[idx] && event.date <= now) {
-                    console.log(`Event at index ${idx} has passed:`, event.date);
-                    loggedRef.current[idx] = true;
-                }
-            });
-        }, 1000 * 10); // check every 10 seconds
-        return () => clearInterval(interval);
-    }, [today]);
+    const { templates, isLoading, isError } = useBackupTemplates();
+    if (isLoading)
+        return <Typography role="status">Loading schedules…</Typography>;
+    if (isError)
+        return <Alert severity="error">Could not load backup schedules.</Alert>;
 
     return (
-        <ul style={{ listStyle: 'none', padding: 0 }}>
-            {days.map((date, index) => (
-                <Day key={index} date={date} today={today} />
-            ))}
-        </ul>
-    );
-};
-
-function Day({ date, today }) {
-    // Helper: determine if a task is scheduled to run on a given date
-    const isScheduledToday = (item, day) => {
-        if (!item.schedule_frequency) return false;
-        if (item.schedule_frequency === 'Daily') return true;
-        if (item.schedule_frequency === 'Weekly') {
-            return day.getDay() === today.getDay(); // Same weekday as today
-        }
-        if (item.schedule_frequency === 'Monthly') {
-            return day.getDate() === today.getDate(); // Same day of month
-        }
-        // Add more logic for 'Custom' if needed
-        return false;
-    };
-
-    const {
-        templates,
-        isLoading: templatesIsLoading,
-        mutate: mutateTemplates
-    } = useBackupTemplates();
-
-    // Find templates scheduled for this day
-    const scheduledToday = templates?.filter((item) => isScheduledToday(item, date));
-
-    // For each scheduled template, get its time (default to 12:00 AM if missing)
-    const scheduledTimes = scheduledToday?.map((item) => {
-        let time = item.schedule_time || '00:00';
-        // Format as 12-hour time with am/pm
-        const [h, m] = time.split(":");
-        const d = new Date(date);
-        d.setHours(Number(h), Number(m), 0, 0);
-        return `${item.name} (${format(d, 'hh:mma')})`;
-    });
-
-    return (
-        <li className='day' style={{ marginBottom: '0.5rem' }}>
-            <div>{format(date, 'eeee, MMMM d, yyyy')}</div>
-            <Typography color='primary' sx={{ marginLeft: '0.5rem' }}>
-                {scheduledToday.length > 0
-                    ? `${scheduledToday.length} scheduled: ${scheduledTimes.join(', ')}`
-                    : '0 scheduled'}
-            </Typography>
-        </li>
+        <Box
+            component="ul"
+            sx={{ listStyle: "none", p: 0, m: 0 }}
+        >
+            {Array.from({ length: 30 }, (_, index) =>
+                addDays(today, index),
+            ).map((date) => {
+                const scheduled = scheduledTemplatesForDay(
+                    templates,
+                    date,
+                    today,
+                );
+                return (
+                    <Box
+                        component="li"
+                        key={format(date, "yyyy-MM-dd")}
+                        sx={{ mb: 2 }}
+                    >
+                        <Typography
+                            variant="body2"
+                            sx={{ fontWeight: 600 }}
+                        >
+                            {format(date, "eeee, MMMM d, yyyy")}
+                        </Typography>
+                        <Typography
+                            variant="body2"
+                            color={
+                                scheduled.length ? "primary" : "text.secondary"
+                            }
+                            sx={{ overflowWrap: "anywhere" }}
+                        >
+                            {scheduled.length
+                                ? scheduled.length +
+                                  " scheduled: " +
+                                  scheduled
+                                      .map(
+                                          (template) =>
+                                              template.name +
+                                              " (" +
+                                              scheduleTime(template, date) +
+                                              ")",
+                                      )
+                                      .join(", ")
+                                : "0 scheduled"}
+                        </Typography>
+                    </Box>
+                );
+            })}
+        </Box>
     );
 }
-
-export default Next30DaysList;

@@ -1,92 +1,94 @@
-import express from 'express';
-import cors from 'cors';
+import express from "express";
+import cors from "cors";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { GET as installLocation } from "./routes/install-location/route.js";
+import { GET as documentsLocation } from "./routes/documents-location/route.js";
+import { GET as openBackups } from "./routes/open-backups/route.js";
+import { GET as openTemplates } from "./routes/open-backup-templates/route.js";
+import { POST as openFolder } from "./routes/open-folder/route.js";
+import templates from "./routes/templates/index.js";
+import aws from "./routes/aws/index.js";
+import backups from "./routes/backups/index.js";
+import { createConfigurationRouter } from "./routes/configuration/index.js";
+import { POST as encrypt } from "./routes/file-encrypt/route.js";
+import { POST as decrypt } from "./routes/file-decrypt/route.js";
 
-// import { app } from 'electron';
-
-import { registerBackupTestRoute } from './routes/backupTest.js';
-
-// import { GET as templateRoutes } from './routes/backupTest.js';
-import templateRoutes from './routes/templates/index.js';
-import backupsRoutes from './routes/backups/index.js';
-import awsRoutes from './routes/aws/index.js';
-
-import { POST as fileDecryptPost } from './routes/file-decrypt/route';
-import { POST as fileEncryptPost } from './routes/file-encrypt/route';
-
-import { GET as installLocationGet } from './routes/install-location/route';
-import { GET as documentsLocationGet } from './routes/documents-location/route';
-
-import { GET as openBackupTemplatesGet } from './routes/open-backup-templates/route';
-import { GET as openBackupsGet } from './routes/open-backups/route';
-import { POST as openFolderPost } from './routes/open-folder/route';
-
-const router = express.Router();
-
-export function startServer(electronApp) {
-
-    // return
-
-    const app = express();
-    const PORT = 3000;
-
-    const appName = electronApp.getPath("exe");
-    const appPath = electronApp.getAppPath();
-
-    console.log(
-        "We have made it this far", 
-        "appName:", appName,
-        "appPath:", appPath
+export async function startServer({
+    dataDir,
+    documentsDir,
+    configurationDir = dataDir,
+    configurationSampleDir = configurationDir,
+    configurationToken,
+    rendererDir,
+    rendererDevUrl,
+    port = 3000,
+}) {
+    const api = express();
+    api.locals.dataDir = dataDir;
+    api.locals.documentsDir = documentsDir;
+    await fs.mkdir(path.join(dataDir, "backups"), { recursive: true });
+    await fs.mkdir(path.join(dataDir, "backup-templates"), { recursive: true });
+    api.use(cors());
+    api.use(express.json());
+    api.get("/api/test", (req, res) =>
+        res.json({
+            success: true,
+            message: "Articles Backups API",
+            timestamp: new Date().toISOString(),
+        }),
     );
-
+    api.get("/api/install-location", installLocation);
+    api.get("/api/documents-location", documentsLocation);
+    api.use(
+        "/api/configuration",
+        await createConfigurationRouter({
+            directory: configurationDir,
+            sampleDirectory: configurationSampleDir,
+            token: configurationToken,
+        }),
+    );
+    api.use("/api/templates", templates);
+    api.use("/api/aws", aws);
+    api.use("/api/backups", backups);
+    api.post("/api/file-encrypt", encrypt);
+    api.post("/api/file-decrypt", decrypt);
+    api.get("/api/open-backups", openBackups);
+    api.get("/api/open-backup-templates", openTemplates);
+    api.post("/api/open-folder", openFolder);
+    api.use("/api", (req, res) =>
+        res.status(404).json({ error: "Unknown API endpoint" }),
+    );
+    if (rendererDevUrl) {
+        api.get("/", (req, res) => {
+            const frontend = new URL(rendererDevUrl);
+            frontend.searchParams.set(
+                "api",
+                "http://127.0.0.1:" + req.socket.localPort,
+            );
+            res.set("Cache-Control", "no-store");
+            res.redirect(frontend.href);
+        });
+    } else if (rendererDir) {
+        // Only publish built renderer assets, never the data/configuration directory.
+        api.use(express.static(rendererDir));
+    }
+    api.use((error, req, res, next) => {
+        if (res.headersSent) return next(error);
+        const status = error.status || (error.code === "ENOENT" ? 404 : 500);
+        res.status(status).json({ error: error.message || "Request failed" });
+    });
+    const listen = (listenPort) =>
+        new Promise((resolve, reject) => {
+            const server = api.listen(listenPort, "127.0.0.1", () =>
+                resolve(server),
+            );
+            server.once("error", reject);
+        });
     try {
-        app.use(cors());
-        app.use(express.json({ limit: '10mb' }));
-        app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-        app.use(express.text({ type: ['text/plain', 'application/*+json'] }));
-
-        app.use((req, res, next) => {
-            if (typeof req.body === 'string') {
-                try {
-                    req.body = JSON.parse(req.body);
-                } catch {
-                    // Keep the raw string if it is not valid JSON.
-                }
-            }
-
-            next();
-        });
-
-        app.use('/', (req, res, next) => {
-            console.log(`Incoming request: ${req.method} ${req.url}`);
-            next();
-        });
-
-        app.use('/api/templates', templateRoutes);
-        app.use('/api/backups', backupsRoutes);
-        app.use('/api/aws', awsRoutes);
-
-        app.post('/api/file-decrypt', fileDecryptPost);
-        app.post('/api/file-encrypt', fileEncryptPost);
-
-        app.get('/api/install-location', installLocationGet);
-        app.get('/api/documents-location', documentsLocationGet);
-
-        app.get('/api/open-backup-templates', openBackupTemplatesGet);
-        app.get('/api/open-backups', openBackupsGet);
-        app.post('/api/open-folder', openFolderPost);
-
-        const server = app.listen(PORT, 'localhost', () => {
-            console.log(`Express server listening on http://localhost:${PORT}`);
-        });
-
-        server.on('error', (err) => {
-            console.error('Server error:', err);
-        });
-
-        return server;
-
-    } catch (err) {
-        console.error('Failed to start Express server:', err);
-        throw err;
+        return await listen(port);
+    } catch (error) {
+        if (error.code !== "EADDRINUSE" || port === 0) throw error;
+        return listen(0);
     }
 }

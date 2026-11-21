@@ -1,22 +1,18 @@
-import useSWR from 'swr';
+import { fetchJson } from "@/lib/api";
+import useSWR from "swr";
 
-const fetcher = (url) => fetch(url).then(res => res.json());
+const fetcher = (url) => fetchJson(url);
 
 export function useInstallLocation() {
-  const { data, error, isLoading, mutate } = useSWR(
-    '/api/install-location',
-    fetcher,
-    {
-      dedupingInterval: 1000 * 60,
-      revalidateOnFocus: false,
-      revalidateOnReconnect: false,
-    }
-  );
+    const { data, error, isLoading, mutate } = useSWR(
+        "/api/install-location",
+        fetcher,
+    );
 
-  return {
-    data: data?.path ?? [],
-    isLoading,
-    isError: !!error,
-    mutate,
-  };
+    return {
+        data: data?.path ?? "",
+        isLoading,
+        isError: !!error,
+        mutate,
+    };
 }
